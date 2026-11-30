@@ -27,9 +27,6 @@ st.markdown(
     """
     **Workflow:** enter real pre-fight data → select both fighters →
     update the fight round by round → read the live final win probability.
-
-    The app uses **Model 2 (hierarchical)** only. All standardisation is done
-    automatically in the background.
     """
 )
 
@@ -297,8 +294,8 @@ def pair_row(label, key, r_default, b_default, min_v, max_v, step, unit="", key_
     return float(r), float(b)
 
 
-tab1, tab2, tab3 = st.tabs(
-    ["① Case 1 · Pre-fight", "② Case 2 · Live Simulation", "③ Model 2 Data"]
+tab1, tab2 = st.tabs(
+    ["① Case 1 · Pre-fight", "② Case 2 · Live Simulation"]
 )
 
 # ============================================================
@@ -624,101 +621,6 @@ with tab2:
     st.caption(
         "This is a retrospective/illustrative live update: in-fight statistics are only "
         "available after they have happened."
-    )
-
-# ============================================================
-# TAB 3 — Model data
-# ============================================================
-with tab3:
-    st.header("Model 2 data and diagnostics")
-
-    st.subheader("Case 1 — M2 posterior coefficients")
-    pre_table = pd.DataFrame([
-        {
-            "Predictor": s["label"],
-            "Beta mean": round(s["beta"], 4),
-            "Beta SD": round(s["beta_sd"], 4),
-            "2.5%": round(s["q2.5"], 4),
-            "97.5%": round(s["q97.5"], 4),
-            "OR": round(s["or"], 3),
-            "Raw mean": round(s["mean"], 6),
-            "Raw SD": round(s["sd"], 6),
-        }
-        for s in PRE_SPECS
-    ])
-    st.dataframe(pre_table, hide_index=True)
-    st.caption(
-        f"Intercept = {PRE_BETA0:.4f}; Division SD = {PRE_SIGMA_DIV:.4f} "
-        f"(95% CI {PRE_SIGMA_DIV_CI[0]:.4f}–{PRE_SIGMA_DIV_CI[1]:.4f}); "
-        f"Fighter contrast SD = {PRE_SIGMA_FIGHTER:.4f} "
-        f"(95% CI {PRE_SIGMA_FIGHTER_CI[0]:.4f}–{PRE_SIGMA_FIGHTER_CI[1]:.4f})."
-    )
-
-    with st.expander("Fighter effects from Model 2 RDS"):
-        if FIGHTER_FILE_OK:
-            top = FIGHTER_DF.sort_values("u_mean", ascending=False).head(10).copy()
-            bottom = FIGHTER_DF.sort_values("u_mean", ascending=True).head(10).copy()
-            top.insert(0, "Group", "Top 10")
-            bottom.insert(0, "Group", "Bottom 10")
-            st.dataframe(pd.concat([top, bottom]), hide_index=True)
-        else:
-            st.warning("fighter_effects.csv is unavailable.")
-
-    st.subheader("Case 1 — M2 prediction metrics")
-    pre_metrics = pd.DataFrame({
-        "Metric": ["Test bouts", "ELPD-LOO ↑", "WAIC ↓", "Test AUC ↑", "Test Brier ↓", "Test log-loss ↓"],
-        "M2 Hierarchical": ["493", "-3450.1", "6891.4", "0.7000", "0.2212", "0.6324"],
-    })
-    st.dataframe(pre_metrics, hide_index=True)
-
-    st.subheader("Case 2 — M2 tactical odds ratios per 2 SD")
-    in_table = pd.DataFrame([
-        {
-            "Predictor": s["label"],
-            "OR / 2 SD": s["or"],
-            "2.5%": s["or_l"],
-            "97.5%": s["or_u"],
-            "Gamma = log(OR)": round(IN_GAMMA[s["key"]], 4),
-            "2-SD step": s["step"],
-            "Natural OR": s["natural_or"],
-        }
-        for s in IN_SPECS
-    ])
-    st.dataframe(in_table, hide_index=True)
-
-    st.subheader("Case 2 — M2 model metrics")
-    in_metrics = pd.DataFrame({
-        "Metric": [
-            "Fitting bouts", "Division SD (log-odds)", "WAIC ↓", "LOO-IC ↓",
-            "LOO ELPD ↑", "LOO SE", "LOO stacking weight",
-            "Maximum Pareto-k", "Problematic Pareto-k",
-            "Bayes factor", "p_loo", "Max Rhat", "Min bulk ESS",
-            "Min tail ESS", "Divergences", "Max treedepth saturations",
-        ],
-        "M2 Hierarchical": [
-            "5,827",
-            f"{IN_SIGMA_DIV:.3f} (95% CI {IN_SIGMA_DIV_CI[0]:.3f}–{IN_SIGMA_DIV_CI[1]:.3f})",
-            "4,831.37", "4,831.40", "-2,415.70", "43.93", "0.929",
-            "0.259", "0", "NOT COMPUTED (invalid connection)",
-            "not reported in v3 PDF", "1.0031", "4,830", "2,615", "0", "0",
-        ],
-    })
-    st.dataframe(in_metrics, hide_index=True)
-
-    st.subheader("Case 2 — M2 classification evidence")
-    cls = pd.DataFrame({
-        "Metric": [
-            "AUC: in-sample", "AUC: PSIS-LOO", "Brier: in-sample",
-            "Brier: PSIS-LOO", "AUC: chronological holdout", "Brier: chronological holdout",
-        ],
-        "M2 Hierarchical": ["0.8921", "0.8935", "0.1307", "0.1298", "0.9254", "0.1133"],
-        "Sample": ["5,827", "5,827", "5,827", "5,827", "493 later bouts", "493 later bouts"],
-    })
-    st.dataframe(cls, hide_index=True)
-
-    st.caption(
-        "Bayes factor was NOT COMPUTED in the source report; p_loo was not reported. "
-        "This app displays Model 2 only."
     )
 
 st.markdown("---")
